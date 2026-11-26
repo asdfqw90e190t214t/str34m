@@ -1,0 +1,15 @@
+@if (floatingLabel(); as floatLabel) {
+  <span class="float-label">
+  {{ floatLabel }}
+</span>
+}
+
+<input
+  type="text"
+  placeholder=" "
+  [value]="(formControl().valueChanges() | async) ?? ''"
+  (input)="handleInput(input.value)"
+  #input
+/>
+
+<ng-content select="a-autocomplete" />

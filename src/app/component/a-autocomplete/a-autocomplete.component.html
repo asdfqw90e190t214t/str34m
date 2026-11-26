@@ -1,0 +1,13 @@
+@let optionsList = (filteredOptions$ | async);
+
+@for (option of optionsList; track $index) {
+  @let activeEntry = (isSelected(option) | async) ?? false;
+
+  <a-option
+    [value]="option"
+    [hovered]="hoveredIndex() === $index"
+    [selected]="option === selectedOption$.getValue() || activeEntry"
+  >
+    {{ displayValue(option) }}
+  </a-option>
+}

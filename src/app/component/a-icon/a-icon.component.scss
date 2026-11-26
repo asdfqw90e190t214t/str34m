@@ -1,0 +1,91 @@
+﻿:host {
+  --icon-size: var(--text-lg);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  svg {
+    display: flex;
+
+    width: var(--icon-size);
+    height: var(--icon-size);
+    stroke: var(--icon-stroke);
+  }
+
+  &:hover svg.icon-animate {
+    transform: scale(1.2);
+
+    &.icon-aperture {
+      transform: scale(1.2) rotate(45deg);
+    }
+
+    &.icon-search {
+      transform: scale(1.2);
+    }
+
+    &.icon-sliders {
+      transform: scale(1.2);
+
+      circle:nth-of-type(1) {
+        transform: translateX(2px);
+      }
+
+      circle:nth-of-type(2) {
+        transform: translateX(-2px);
+      }
+    }
+
+    &.icon-expand {
+      transform: scale(1.2);
+    }
+
+    &.icon-heart {
+      animation: heart-beat 450ms ease-in-out;
+    }
+
+    &.icon-more {
+      transform: scale(1.2);
+
+      circle:nth-of-type(1) {
+        transform: translateX(-2px);
+      }
+
+      circle:nth-of-type(3) {
+        transform: translateX(2px);
+      }
+    }
+
+    &.icon-play {
+      transform: scale(1.2);
+    }
+
+    &.icon-close,
+    &.icon-plus {
+      transform: scale(1.2) rotate(90deg);
+    }
+
+    &.icon-chevron {
+      transform: scale(1.2) translateX(2px);
+    }
+
+    &.icon-sparkles {
+      transform: scale(1.2) rotate(12deg);
+    }
+  }
+}
+
+@keyframes heart-beat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.2);
+  }
+  55% {
+    transform: scale(0.95);
+  }
+  75% {
+    transform: scale(1.12);
+  }
+}

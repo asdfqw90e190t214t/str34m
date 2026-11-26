@@ -1,0 +1,90 @@
+@let posts = postService.posts$ | async;
+@let count = postService.postCount$ | async;
+
+<a-card
+  shadowed
+  id="post-count"
+>
+  @if (count !== null) {
+    {{ count }}
+  } @else {
+    Waiting for search<span class="ellipsis"><span>.</span><span>.</span><span>.</span></span>
+  }
+</a-card>
+
+@for (post of posts; track post.id) {
+  <a-card
+    shadowed
+    class="post-container"
+    [id]="'post-' + post.id"
+    [class.fullscreen-image-zoom]="post.isTall && zoomedIn() && fullscreenPost()?.id === post.id"
+    #postCard
+  >
+    <a-card
+      shadowed
+      class="post-media"
+    >
+      <a-button
+        shadowed
+        class="fullscreen-button"
+        (click)="handleFullscreenClick(post, postCard)"
+      >
+        <a-icon [name]="fullscreenPost() ? 'fullscreen-exit' : 'fullscreen-enter'" />
+      </a-button>
+
+      @if (post.file_url.endsWith('.mp4')) {
+        <div
+          class="video-container"
+          [style.aspect-ratio]="post.width + ' / ' + post.height"
+        >
+          <video
+            controls
+            playsinline
+            disablePictureInPicture
+            preload="none"
+            controlsList="nofullscreen nodownload noremoteplayback noplaybackrate"
+            [attr.width]="post.width"
+            [attr.height]="post.height"
+            [loop]="settings.form.controls.loopEnabled.valueChanges() | async"
+            [attr.data-src]="post.file_url"
+            [poster]="post.preview_url"
+            #postMedia
+          ></video>
+        </div>
+      } @else {
+        <img
+          loading="eager"
+          [attr.width]="post.width"
+          [attr.height]="post.height"
+          [alt]="post.id"
+          [attr.data-src]="post.file_url"
+          (click)="handlePostClick(post)"
+          #postMedia
+        />
+      }
+    </a-card>
+
+    <a-card
+      shadowed
+      class="post-tags"
+    >
+      @for (tag of post.tagsList; track $index) {
+        <a-chip
+          shadowed
+          [class.included-tag]="isIncluded(tag) | async"
+          [class.excluded-tag]="isExcluded(tag) | async"
+          (click)="handlePostTagClick($event, tag, 'include')"
+          (contextmenu)="handlePostTagClick($event, tag, 'exclude')"
+        >
+          {{ tag }}
+        </a-chip>
+      }
+    </a-card>
+  </a-card>
+} @empty {
+  No posts
+}
+
+@if(settings.entries.autoloadMorePosts.get()){
+  <div #loadMore class="load-more"></div>
+}

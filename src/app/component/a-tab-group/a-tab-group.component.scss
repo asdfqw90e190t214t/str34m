@@ -1,0 +1,82 @@
+:host,
+.a-tab-bodies {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  overflow: hidden;
+
+  border-radius: var(--radius-xl);
+  background-color: var(--background-tertiary);
+}
+
+.a-tab-bodies {
+  grid-area: A;
+}
+
+.a-tab-buttons {
+  grid-area: B;
+}
+
+.a-tab-bodies {
+  display: flex;
+  flex-wrap: nowrap;
+  flex-direction: row;
+
+  padding: var(--control-padding-x);
+}
+
+.a-tab-buttons {
+  display: flex;
+
+  width: var(--tab-button-width);
+}
+
+:host(.tab-button-size-stretch) .a-tab-buttons {
+  --tab-button-width: stretch;
+}
+
+:host(.tab-button-size-min-content) .a-tab-buttons {
+  --tab-button-width: min-content;
+}
+
+:host(.tab-position-top) {
+  grid-template-areas: "B" "A";
+
+  & ::ng-deep .a-tab-buttons {
+    transform: rotate(0deg);
+  }
+}
+
+:host(.tab-position-left) {
+  grid-template-areas: "B A";
+  grid-template-columns: min-content auto;
+
+  & .a-tab-buttons {
+    --tab-button-writing-mode: vertical-rl;
+    --tab-button-transform: rotate(180deg);
+
+    overflow: hidden;
+    flex-direction: column-reverse;
+
+    border-radius: var(--radius-xl) 0 0 var(--radius-lg);
+  }
+}
+
+:host(.tab-position-bottom) {
+  grid-template-areas: "A" "B";
+  grid-template-rows: auto max-content;
+}
+
+:host(.tab-position-right) {
+  grid-template-areas: "A B";
+  grid-template-columns: auto min-content;
+
+  & .a-tab-buttons {
+    --tab-button-writing-mode: vertical-rl;
+
+    overflow: hidden;
+    flex-direction: column;
+
+    border-radius: 0 var(--radius-xl) var(--radius-lg) 0;
+  }
+}

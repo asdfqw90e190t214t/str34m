@@ -1,0 +1,22 @@
+:host {
+  width: 100%;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  border: 0px solid transparent;
+
+  border-radius: var(--radius-md);
+  background: var(--surface-tertiary);
+}
+
+a-option,
+a-option button, {
+  width: 100%;
+  border: unset;
+  border-radius: unset;
+  justify-content: left;
+}
+
+a-option button {
+  padding: var(--control-padding-x) calc(var(--control-padding-x) * 2.0);
+}

@@ -1,0 +1,16 @@
+:host {
+  display: flex;
+  width: fit-content;
+  height: min-content;
+
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface-hover);
+  padding: calc(var(--control-padding-x) * 0.25);
+}
+
+:host(:hover){
+  cursor: pointer;
+
+  background-color: var(--surface-active);
+}

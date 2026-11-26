@@ -1,0 +1,129 @@
+<div class="{{theme()}}-mode"></div>
+
+<div id="sidebar-header">
+  <a-icon
+    id="logo"
+    [animateHover]="true"
+    (mouseenter)="setWindSpeed(1.9)"
+    (mouseleave)="setWindSpeed(1)"
+    (click)="toggleTheme()"
+  />
+
+  <div id="sidebar-title">
+    ST
+    <div id="title-highlight">R34</div>
+    M
+  </div>
+
+  <div id="wind-animation" aria-hidden="true">
+    <span class="wind-streak streak-one"></span>
+    <span class="wind-streak streak-two"></span>
+    <span class="wind-streak streak-three"></span>
+    <span class="wind-streak streak-four"></span>
+    <span class="wind-streak streak-five"></span>
+  </div>
+</div>
+
+<a-tab-group [tabPosition]="'bottom'" [tabFillStrategy]="'stretch'">
+  <a-tab-button>Search</a-tab-button>
+  <a-tab-body>
+    <a-text-input
+      shadowed
+      class="tags-input"
+      floatingLabel="Include"
+      [displayWith]="'value'"
+      [emitAndClear]="postService.handleIncludeSelect"
+      [formControl]="form.controls.includeQuery"
+    >
+      <a-autocomplete
+        [filter]="tagsFilter"
+        [displayWith]="'label'"
+        [activeSet]="postService.includedTags.getValue()"
+        [options]="includeAutocomplete$"
+      />
+    </a-text-input>
+
+    @let includedTags = (postService.includedTags | async) ?? [];
+
+    <a-card
+      shadowed
+      class="tags-card"
+      id="include-tags-card"
+    >
+      @for (tag of includedTags; track tag.value) {
+        <a-chip (click)="postService.handleIncludeSelect(tag)">
+          {{ tag.label }}
+        </a-chip>
+      }
+    </a-card>
+
+    <a-text-input
+      shadowed
+      class="tags-input"
+      floatingLabel="Exclude"
+      [displayWith]="'value'"
+      [emitAndClear]="postService.handleExcludeSelect"
+      [formControl]="form.controls.excludeQuery"
+    >
+      <a-autocomplete
+        [filter]="tagsFilter"
+        [displayWith]="'label'"
+        [activeSet]="postService.excludedTags.getValue()"
+        [options]="excludeAutocomplete$"
+      />
+    </a-text-input>
+
+    @let excludedTags = (postService.excludedTags | async) ?? [];
+
+    <a-card
+      shadowed
+      class="tags-card"
+      id="exclude-tags-card"
+    >
+      @for (tag of excludedTags; track tag.value) {
+        <a-chip (click)="postService.handleExcludeSelect(tag)">
+          {{ tag.label }}
+        </a-chip>
+      }
+    </a-card>
+
+    <a-button
+      shadowed
+      id="search-button"
+      (click)="postService.refreshPosts()"
+    >
+      Search
+    </a-button>
+  </a-tab-body>
+
+  <a-tab-button>Settings</a-tab-button>
+  <a-tab-body id="settings-tab">
+    @for (setting of settings.asList(); track $index) {
+      @switch (setting.type) {
+        @case ('number') {
+          <a-number-input [formControl]="setting.control" [floatingLabel]="setting.setting.getLabel()"></a-number-input>
+        }
+        @case ('string') {
+          <a-text-input [formControl]="setting.control" [floatingLabel]="setting.setting.getLabel()"></a-text-input>
+        }
+        @case ('boolean') {
+          <a-switch [formControl]="setting.control" [label]="setting.setting.getLabel()"></a-switch>
+        }
+        @case ('array') {
+          @if (setting.setting.entryType) {
+            <a-multi-input
+              [formControl]="setting.control"
+              [floatingLabel]="setting.setting.getLabel()"
+              [type]="setting.setting.entryType"
+            ></a-multi-input>
+          } @else {
+            {{ throwInvalidFormSettingType(setting.key) }}
+          }
+        }
+        @default {
+          {{ throwInvalidFormSettingType("unknown") }}
+        }
+      }
+    }
+  </a-tab-body>
+</a-tab-group>

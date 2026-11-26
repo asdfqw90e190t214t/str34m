@@ -1,0 +1,46 @@
+a-card {
+  display: flex;
+  flex-direction: column;
+
+  & > .multi-input-header {
+    display: flex;
+    width: stretch;
+    flex-direction: row;
+
+    gap: var(--text-sm);
+
+    & > a-button,
+    & > a-chip{
+      flex: 1 1 auto;
+      height: stretch;
+      place-items: center;
+      justify-content: center;
+    }
+  }
+
+  & > .string-input-card,
+  & > .number-input-card {
+    width: 94%;
+    flex-direction: row;
+
+    padding: calc(var(--text-sm) * 0.25);
+    margin: calc(var(--text-sm) * 0.75) auto 0;
+
+    a-text-input,
+    a-number-input {
+      width: stretch;
+    }
+
+    & > a-button {
+      height: stretch;
+      width: min-content;
+    }
+  }
+
+  & > a-button {
+    width: stretch;
+    height: stretch;
+
+    margin-left: calc(var(--text-sm) * 0.25);
+  }
+}

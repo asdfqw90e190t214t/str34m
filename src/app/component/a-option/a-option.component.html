@@ -1,0 +1,7 @@
+<a-button (click)="onSelected()" (mousedown)="$event.preventDefault()" [class.selected-option]="selected()">
+  {{ host.displayValue(value()) }}
+
+  @if (selected()) {
+    <a-icon name="check"></a-icon>
+  }
+</a-button>

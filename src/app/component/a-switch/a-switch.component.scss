@@ -1,0 +1,136 @@
+:host {
+  --a-button-width: 100%;
+
+  width: 100%;
+  display: flex;
+  flex-wrap: nowrap;
+  position: relative;
+  flex-direction: row;
+}
+
+:host a-button {
+  --a-button-background: var(--surface-tertiary);
+
+  flex: 0 0 auto;
+  margin-left: auto;
+  text-wrap: nowrap;
+  width: fit-content;
+
+  margin-right: var(--text-md);
+}
+
+:host(.checked) a-button {
+  --a-button-background: var(--accent-primary);
+}
+
+:host input {
+  flex: 1 1 0;
+  max-width: 50%;
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+
+  anchor-name: --slider-anchor;
+  border-radius: var(--radius-md);
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-subtle);
+
+  &::before,
+  &::after {
+    content: '';
+    height: 100%;
+    border: unset;
+    position: absolute;
+    transform: rotate(0);
+
+    transition: all var(--theme-transition-duration) var(--theme-transition-easing);
+  }
+
+  &::before {
+    left: 0;
+    width: 25%;
+
+    background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  }
+
+  &:checked::before {
+    width: 75%;
+  }
+
+  &::after {
+    right: 0;
+    width: 75%;
+
+    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  }
+
+  &:checked::after {
+    width: 25%;
+  }
+
+  &:focus-visible {
+    outline-offset: 3px;
+
+    outline: 2px solid var(--accent-primary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@property --slider-background-top {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #2e4055;
+}
+
+@property --slider-background-bottom {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #1c2939;
+}
+
+:host(:has(:hover)) {
+  & .a-switch-slider {
+    --slider-background-top: var(--background-hover);
+    --slider-background-bottom: var(--background-tertiary);
+  }
+
+  & .input:not(:disabled) {
+    border-color: var(--accent-hover);
+  }
+}
+
+.a-switch-slider {
+  --slider-background-top: var(--surface-hover);
+  --slider-background-bottom: var(--surface-tertiary);
+
+  transition: all var(--theme-transition-duration) var(--theme-transition-easing),
+  --slider-background-top var(--theme-transition-duration) var(--theme-transition-easing),
+  --slider-background-bottom var(--theme-transition-duration) var(--theme-transition-easing);
+
+  inset: 0 auto auto 0;
+
+  top: 10%;
+  height: 80%;
+  cursor: pointer;
+  position: absolute;
+
+  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-md);
+  position-anchor: --slider-anchor;
+  width: calc(anchor-size(width) * 0.4);
+  border: 1px solid var(--border-strong);
+  left: calc(anchor(0%) + anchor-size(width) * 0.05);
+  background: linear-gradient(
+          to bottom,
+          var(--slider-background-top),
+          var(--slider-background-bottom)
+  );
+}
+
+:host(:has(:checked)) .a-switch-slider {
+  left: calc(anchor(right) - anchor-size(width) * 0.4 - anchor-size(width) * 0.05);
+}

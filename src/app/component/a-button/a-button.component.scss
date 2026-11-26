@@ -1,0 +1,20 @@
+:host {
+  --button-align: center;
+
+  display: flex;
+  text-align: left;
+  flex-direction: row;
+
+  border-radius: var(--radius-md);
+  width: var(--a-button-width, auto);
+  justify-content: var(--button-align);
+  border: 1px solid var(--border-strong);
+  background-color: var(--a-button-background, var(--surface-secondary));
+  padding: calc(var(--control-padding-x) * 0.67) var(--control-padding-x);
+}
+
+:host(:hover) {
+  cursor: pointer;
+
+  background-color: var(--surface-tertiary);
+}

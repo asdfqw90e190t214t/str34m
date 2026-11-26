@@ -1,0 +1,10 @@
+:host {
+  width: stretch;
+  height: stretch;
+}
+
+:host(.inactive) {
+  width: 0;
+  overflow: hidden;
+  content-visibility: hidden;
+}

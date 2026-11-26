@@ -1,0 +1,23 @@
+<div class="error-message">
+  {{ message() }}
+</div>
+
+<div
+  class="error-details"
+  [class.error-details-present]="showDetails()"
+>
+  <a-button
+    class="error-show-details"
+    (click)="showDetails.set(!showDetails())"
+  >
+    Show details
+    <a-icon name="chevron"></a-icon>
+  </a-button>
+
+  <div
+    class="details-content"
+    (click)="wideView.set(!wideView())"
+  >
+    <pre>{{ details() }}</pre>
+  </div>
+</div>

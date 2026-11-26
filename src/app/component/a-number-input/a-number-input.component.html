@@ -1,0 +1,16 @@
+<span class="float-label">
+  {{ floatingLabel() }}
+</span>
+
+<input
+  type="number"
+  placeholder=" "
+  [min]="min()"
+  [max]="max()"
+  [value]="formControl().valueChanges() | async"
+  (input)="handleInput(input.value)"
+  (paste)="handlePaste($event)"
+  #input
+/>
+
+<ng-content select="a-autocomplete" />

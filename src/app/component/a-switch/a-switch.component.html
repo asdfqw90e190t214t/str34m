@@ -1,0 +1,18 @@
+@if (label(); as label) {
+  <a-button (click)="input.click()">{{ label }}</a-button>
+}
+
+<input
+  type="checkbox"
+  class="a-checkbox"
+  [checked]="formControl().valueChanges() | async"
+  [class.a-switch-orient-horizontal]="orientation() === 'horizontal'"
+  (change)="toggle()"
+  #input
+/>
+
+<div
+  class="a-switch-slider"
+  (click)="input.click()"
+  (keyup)="input.onkeyup?.($event)"
+></div>

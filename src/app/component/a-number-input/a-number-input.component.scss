@@ -1,0 +1,69 @@
+:host {
+  display: flex;
+  position: relative;
+
+  border-radius: var(--control-radius);
+}
+
+:host(:has(input:hover)) .float-label {
+  background-color: var(--control-bg-hover);
+}
+
+:host(:has(input:focus):not(:has(input:hover))) .float-label {
+  background-color: var(--surface-primary);
+}
+
+:host(:has(input:focus, input:hover, a-autocomplete:hover, input:not(:placeholder-shown))) .float-label {
+  top: 0;
+  font-size: var(--text-sm);
+}
+
+.float-label {
+  left: 0;
+  top: 50%;
+  color: gray;
+  margin-left: 1rem;
+  position: absolute;
+  pointer-events: none;
+  transform: translateY(-50%);
+
+  background-color: var(--control-bg);
+  padding: 0 calc(var(--text-sm) * 0.5);
+  border-radius: calc(var(--text-sm) * 0.5);
+}
+
+.float-label::before {
+  top: 0;
+  left: 0;
+  content: "";
+  width: 100%;
+  position: absolute;
+  border-style: solid;
+  height: calc(50% + 1px);
+  border-width: 2px 2px 0;
+  border-color: transparent;
+
+  border-start-end-radius: calc(var(--text-sm) * 0.5);
+  border-start-start-radius: calc(var(--text-sm) * 0.5);
+}
+
+:host(:has(input:hover)) .float-label::before {
+  border-color: var(--control-border-hover);
+}
+
+:host(:has(input:focus):not(:has(input:hover))) .float-label::before {
+  border-color: var(--control-focus);
+}
+
+::ng-deep a-autocomplete {
+  top: 100%;
+  height: 0;
+  overflow: hidden;
+  position: absolute;
+  z-index: 2147483647;
+}
+
+:host(:has(input:focus)) ::ng-deep a-autocomplete {
+  height: fit-content;
+  border: 1px solid var(--border-default);
+}

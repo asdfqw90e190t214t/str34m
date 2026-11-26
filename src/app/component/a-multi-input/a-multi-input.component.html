@@ -1,0 +1,28 @@
+<a-card>
+  <div class="multi-input-header">
+    <a-chip>{{floatingLabel()}}</a-chip>
+    <a-button (click)="addControl()">Add</a-button>
+  </div>
+
+  @switch (type()) {
+    @case ('string') {
+      @for (value of stringControls(); track $index) {
+        <a-card class="string-input-card">
+          <a-text-input [formControl]="value" [floatingLabel]="undefined"></a-text-input>
+          <a-button (click)="remove($index)">Remove</a-button>
+        </a-card>
+      }
+    }
+    @case ('number') {
+      @for (value of numberControls(); track $index) {
+        <a-card class="number-input-card">
+          <a-number-input [formControl]="value" [floatingLabel]="undefined"></a-number-input>
+          <a-button (click)="remove($index)">Remove</a-button>
+        </a-card>
+      }
+    }
+    @default {
+      {{ throwInvalidMultiInputType() }}
+    }
+  }
+</a-card>

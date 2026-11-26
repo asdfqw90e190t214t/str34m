@@ -1,0 +1,28 @@
+:host {
+  --tab-button-bg-color: var(--background-hover);
+  --tab-button-bottom-color: var(--background-hover);
+
+  display: flex;
+  cursor: pointer;
+  user-select: none;
+  text-align: center;
+  height: fit-content;
+  justify-content: center;
+
+  padding: var(--control-padding-x);
+  width: var(--tab-button-width, fit-content);
+
+  background-color: var(--tab-button-bg-color);
+  transform: var(--tab-button-transform, unset);
+  writing-mode: var(--tab-button-writing-mode, unset);
+
+  border-bottom: calc(var(--control-padding-x) * 0.5) solid var(--tab-button-bottom-color);
+}
+
+:host(:hover) {
+  --tab-button-bg-color: var(--background-active);
+}
+
+:host(.active) {
+  --tab-button-bottom-color: var(--interactive-hover);
+}

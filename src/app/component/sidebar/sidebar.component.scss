@@ -1,0 +1,252 @@
+.light-mode, .dark-mode {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+:host {
+  --logo-size: 48px;
+  --wind-anim-time: 5s;
+  --sidebar-padding: 28px;
+
+  --sidebar-title-size: var(--text-xl);
+
+  border-right: 2px solid var(--border-strong);
+
+  @media (max-width: 2000px) {
+    --logo-size: 40px;
+    --sidebar-padding: 24px;
+
+    --sidebar-title-size: var(--text-lg);
+  }
+
+  @media (max-width: 1280px) {
+    --logo-size: 32px;
+    --sidebar-padding: 20px;
+
+    --sidebar-title-size: var(--text-md);
+  }
+}
+
+:host {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  max-width: var(--sidebar-width);
+  background-color: var(--background-secondary);
+}
+
+:host a-tab-group {
+  border-radius: 0;
+}
+
+#logo {
+  --icon-stroke: var(--logo-stroke);
+  --icon-size: var(--logo-size);
+
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  box-sizing: border-box;
+  justify-content: center;
+
+  width: var(--logo-size);
+  height: var(--logo-size);
+  flex: 0 0 var(--logo-size);
+  border-radius: var(--radius-full);
+  padding: calc(var(--logo-size) * 0.1);
+  border: 2px solid var(--border-strong);
+  background-color: var(--background-primary);
+}
+
+#logo:hover {
+  transform: scale(1.2);
+}
+
+#sidebar-header {
+  width: 100%;
+  display: grid;
+  user-select: none;
+  position: relative;
+  align-items: center;
+  justify-items: start;
+
+  padding: var(--control-padding-x);
+  grid-template-columns: var(--logo-size) 1fr;
+}
+
+#sidebar-title {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+
+  font-weight: var(--weight-semibold);
+  font-size: var(--sidebar-title-size);
+  margin-left: calc(var(--logo-size) * 0.5);
+}
+
+#sidebar-header::before {
+  left: 5%;
+  bottom: -1px;
+  width: 90%;
+  content: "";
+  height: 2px;
+  position: absolute;
+
+  background-color: var(--logo-stroke);
+}
+
+#title-highlight {
+  padding: 0 2px;
+  text-underline-offset: 4px;
+  text-decoration-inset: -4px;
+
+  color: var(--logo-stroke);
+  font-weight: var(--weight-extrabold);
+  text-decoration: underline var(--text-primary);
+}
+
+:host {
+  position: relative;
+  isolation: isolate;
+}
+
+a-text-input {
+  margin-top: 1rem;
+}
+
+#search-button {
+  display: flex;
+  width: fit-content;
+  margin: 1rem auto 0;
+}
+
+#settings-tab {
+  display: flex;
+  overflow-y: auto;
+  margin-top: 1.5rem;
+  scrollbar-width: none;
+  flex-direction: column;
+}
+
+#settings-tab > * {
+  margin-top: 1rem;
+}
+
+#wind-animation {
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  position: absolute;
+  pointer-events: none;
+}
+
+#sidebar-header {
+  z-index: 1;
+  position: relative;
+}
+
+.tags-card {
+  gap: 0.5rem;
+  height: 18vh;
+  display: flex;
+  flex-wrap: wrap;
+  overflow-y: scroll;
+  margin: 1rem 0.5rem 0;
+  scrollbar-width: none;
+  align-items: flex-start;
+  -ms-overflow-style: none;
+  align-content: flex-start;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.wind-streak {
+  opacity: 0;
+  height: 2px;
+  left: -200px;
+  position: absolute;
+  border-radius: 100%;
+
+  background: linear-gradient(
+          90deg,
+          transparent,
+          var(--logo-stroke) 35%,
+          rgba(120, 190, 255, 0.9) 75%,
+          transparent
+  );
+
+  filter: drop-shadow(0 0 3px var(--logo-stroke));
+  animation: wind-travel var(--wind-anim-time) linear infinite;
+}
+
+.streak-one {
+  top: 8%;
+  width: 130px;
+  animation-delay: 0s;
+}
+
+.streak-two {
+  top: 23%;
+  width: 75px;
+  height: 1px;
+
+  animation-delay: calc(var(--wind-anim-time) * -0.22);
+}
+
+.streak-three {
+  top: 38%;
+  width: 160px;
+
+  animation-delay: calc(var(--wind-anim-time) * -0.44);
+}
+
+.streak-four {
+  top: 55%;
+  width: 90px;
+  height: 1px;
+
+  animation-delay: calc(var(--wind-anim-time) * -0.66);
+}
+
+.streak-five {
+  top: 72%;
+  width: 145px;
+
+  animation-delay: calc(var(--wind-anim-time) * -0.82);
+}
+
+.streak-six {
+  top: 88%;
+  width: 65px;
+  height: 1px;
+
+  animation-delay: calc(var(--wind-anim-time) * -0.56);
+}
+
+@keyframes wind-travel {
+  0% {
+    opacity: 0;
+    left: -200px;
+    transform: scaleX(0.5);
+  }
+
+  12% {
+    opacity: 0.7;
+  }
+
+  80% {
+    opacity: 0.5;
+  }
+
+  100% {
+    left: 100%;
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
