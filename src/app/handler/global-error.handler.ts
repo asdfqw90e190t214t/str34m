@@ -1,6 +1,6 @@
 import { ErrorHandler, Injectable, inject } from '@angular/core';
 import { AlertService } from '../service/alert.service';
-import { ErrorAlertComponent } from '../component/error-alert-component/error-alert.component';
+import { ErrorAlertComponent } from '../component/error-alert/error-alert.component';
 
 @Injectable()
 export class GlobalErrorHandler implements ErrorHandler {

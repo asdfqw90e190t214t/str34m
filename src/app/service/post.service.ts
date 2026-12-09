@@ -8,6 +8,7 @@ import {
   exhaustMap,
   forkJoin,
   map,
+  merge,
   Observable,
   of,
   scan,
@@ -16,6 +17,7 @@ import {
   Subject,
   switchMap,
   take,
+  takeUntil,
   tap,
 } from 'rxjs';
 import { SettingsService, APIService } from './';
@@ -32,10 +34,17 @@ export class PostService {
   protected readonly settings = inject(SettingsService);
 
   private readonly loadMore$ = new Subject<void>();
+  private readonly clearPosts$ = new Subject<void>();
   private readonly searchStarter$ = new Subject<void>();
 
   public readonly includedTags = new BehaviorSubject<SimpleTag[]>([]);
   public readonly excludedTags = new BehaviorSubject<SimpleTag[]>([]);
+
+  public readonly includedTags$ = this.includedTags.asObservable();
+  public readonly excludedTags$ = this.excludedTags.asObservable();
+
+  public readonly hasMorePosts = new BehaviorSubject<boolean>(false);
+  public readonly hasSearched$ = new BehaviorSubject<boolean>(false);
 
   public readonly posts$ = this.searchStarter$.pipe(
     switchMap(() =>
@@ -44,42 +53,68 @@ export class PostService {
           let offset = 0;
           let hasMore = true;
 
-          return this.loadMore$.pipe(
-            startWith(void 0),
-            exhaustMap(() => {
-              if (!hasMore) {
-                return EMPTY;
+          this.hasMorePosts.next(true);
+
+          return merge(
+            this.loadMore$.pipe(
+              startWith(void 0),
+              exhaustMap(() => {
+                if (!hasMore) {
+                  return EMPTY;
+                }
+
+                return this.http
+                  .get(this.api.getPostURL(offset, tags), {
+                    responseType: 'text',
+                  })
+                  .pipe(
+                    map((response) => {
+                      try {
+                        return (JSON.parse(response) as Post[]).map((post) => Post.from(post));
+                      } catch {
+                        throw new SyntaxError(response);
+                      }
+                    }),
+                    tap((posts) => {
+                      offset++;
+                      hasMore = posts.length > 0;
+                      this.hasMorePosts.next(hasMore);
+                    }),
+                    catchError(() => {
+                      hasMore = false;
+                      this.hasMorePosts.next(false);
+                      return of(null);
+                    }),
+                    map((posts) => ({
+                      posts: posts ?? ([] as Post[]),
+                      clear: posts === null || (offset === 1 && posts.length === 0),
+                    })),
+                    takeUntil(this.clearPosts$),
+                  );
+              }),
+            ),
+            this.clearPosts$.pipe(
+              tap(() => {
+                hasMore = false;
+                this.hasMorePosts.next(false);
+              }),
+              map(() => ({ posts: [] as Post[], clear: true })),
+            ),
+          ).pipe(
+            scan((allPosts, result) => {
+              if (result.clear) {
+                return [];
               }
 
-              return this.http
-                .get(this.api.getPostURL(offset, tags), {
-                  responseType: 'text',
-                })
-                .pipe(
-                  switchMap((response) => {
-                    try {
-                      const posts = JSON.parse(response) as Post[];
-                      return of(posts.map((post) => Post.from(post)));
-                    } catch {
-                      throw new SyntaxError(response);
-                    }
-                  }),
-                  tap((posts) => {
-                    offset += 1;
-                    hasMore = posts.length > 0;
-                  }),
-                );
-            }),
-            scan((allPosts, posts) => {
               const uniquePosts = new Map(allPosts.map((post) => [post.id, post]));
 
-              posts.forEach((post) => {
+              result.posts.forEach((post) => {
                 if (!uniquePosts.has(post.id)) {
                   uniquePosts.set(post.id, post);
                 }
               });
 
-              return [...Array.from(uniquePosts.values()).sort((a, b) => b.id - a.id)];
+              return [...uniquePosts.values()].sort((a, b) => b.id - a.id);
             }, [] as Post[]),
           );
         }),
@@ -92,25 +127,37 @@ export class PostService {
     switchMap(() =>
       this.getTagsString().pipe(
         switchMap((tags) =>
-          this.http
-            .get(
-              this.api
-                .getPostURL(0, tags)
-                .replace('json=1', 'json=0')
-                .replace(`limit=${this.settings.entries.postsPerPage.get()}`, `limit=0`),
-              {
-                responseType: 'text',
-              },
-            )
-            .pipe(
-              map((xml) => new DOMParser().parseFromString(xml, 'application/xml')),
-              shareReplay({ bufferSize: 1, refCount: false }),
-            ),
+          merge(
+            this.http
+              .get(
+                this.api
+                  .getPostURL(0, tags)
+                  .replace('json=1', 'json=0')
+                  .replace(`limit=${this.settings.entries.postsPerPage.get()}`, 'limit=0'),
+                {
+                  responseType: 'text',
+                },
+              )
+              .pipe(
+                map((xml) => new DOMParser().parseFromString(xml, 'application/xml')),
+                map((xml) => Number(xml.querySelector('posts')?.getAttribute('count') ?? 0)),
+                catchError(() => {
+                  this.hasMorePosts.next(false);
+                  return of(0);
+                }),
+              ),
+            this.clearPosts$.pipe(map(() => 0)),
+          ),
         ),
-        map((xml) => Number(xml.querySelector('posts')?.getAttribute('count') ?? 0)),
       ),
     ),
   );
+
+  public clearPosts(): void {
+    this.hasSearched$.next(false);
+    this.hasMorePosts.next(false);
+    this.clearPosts$.next();
+  }
 
   public readonly handleIncludeSelect = (value: SimpleTag) => {
     this.tagsHandler(this.includedTags, value);
@@ -128,14 +175,22 @@ export class PostService {
     }
   };
 
-  public async refreshPosts() {
+  public refreshPosts(): void {
+    this.clearPosts$.next();
+
+    this.hasSearched$.next(true);
     this.searchStarter$.next();
-    await new Promise<void>((res) => setTimeout(res, 150));
-    window.dispatchEvent(new RefreshPostEvent(0, 'smooth'));
+
+    setTimeout(() => {
+      window.dispatchEvent(new RefreshPostEvent(0, 'smooth'));
+    }, 150);
   }
 
   public loadMorePosts(): void {
-    this.loadMore$.next();
+    if (this.hasMorePosts.getValue()) {
+      this.loadMore$.next();
+      this.hasSearched$.next(true);
+    }
   }
 
   public getAutoComplete(input: string) {

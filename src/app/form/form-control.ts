@@ -7,6 +7,7 @@ export interface FormControlLike {
 
 export class BaseFormControl<T> implements FormControlLike {
   protected readonly state$: BehaviorSubject<T | undefined>;
+  protected readonly invalid$ = new BehaviorSubject(false);
 
   public constructor();
   public constructor(value: T);
@@ -24,6 +25,18 @@ export class BaseFormControl<T> implements FormControlLike {
 
   public valueChanges(): Observable<T | undefined> {
     return this.state$.asObservable();
+  }
+
+  public setInvalid(invalid: boolean): void {
+    this.invalid$.next(invalid);
+  }
+
+  public isInvalid(): Observable<boolean> {
+    return this.invalid$.asObservable();
+  }
+
+  public isInvalidImmediate(): boolean {
+    return this.invalid$.getValue();
   }
 }
 

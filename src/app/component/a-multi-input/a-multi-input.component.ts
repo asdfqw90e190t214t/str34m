@@ -8,6 +8,7 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { ANumberInputComponent } from '../a-number-input/a-number-input.component';
 import { AChipComponent } from '../a-chip/a-chip.component';
+import { ValidatedDirective } from '../../directive/validated.directive';
 
 @Component({
   imports: [
@@ -16,6 +17,7 @@ import { AChipComponent } from '../a-chip/a-chip.component';
     AButtonComponent,
     ANumberInputComponent,
     AChipComponent,
+    ValidatedDirective,
   ],
   selector: 'a-multi-input',
   styleUrl: './a-multi-input.component.scss',
@@ -25,6 +27,7 @@ export class AMultiInputComponent<
   T extends 'string' | 'number' = 'string' | 'number',
 > implements OnDestroy {
   public readonly type = input<T>('string' as T);
+  public readonly pattern = input<T extends 'string' ? RegExp | undefined : never>();
 
   public readonly min = input<T extends 'number' ? number | undefined : never>();
   public readonly max = input<T extends 'number' ? number | undefined : never>();

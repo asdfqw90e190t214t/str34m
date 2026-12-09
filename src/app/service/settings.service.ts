@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { FormGroup } from '../form/form-group';
+import { BehaviorSubject } from 'rxjs';
 
 type SettingType<T> = T extends readonly unknown[]
   ? 'array'
@@ -17,6 +18,8 @@ type SettingType<T> = T extends readonly unknown[]
               ? 'undefined'
               : 'object';
 
+type SettingPattern<T> = T extends string ? RegExp : T extends readonly string[] ? RegExp : never;
+
 type SettingsEntries = {
   githubAPIKey: Setting<string>;
   r34APIKey: Setting<string>;
@@ -25,6 +28,7 @@ type SettingsEntries = {
   autoloadMorePosts: Setting<boolean>;
   postsPerPage: Setting<number>;
   tagBlacklist: Setting<Array<string>>;
+  tagPresets: Setting<Array<string>>;
 };
 
 type SettingValues<T> = {
@@ -47,74 +51,112 @@ function setLSValue(key: string, value: any) {
 }
 
 export class Setting<T> {
-  private value: T;
+  private _value: BehaviorSubject<T>;
+
+  public readonly tooltip: string;
   public readonly type: SettingType<T>;
   public readonly entryType?: 'string' | 'number';
+  public readonly pattern?: SettingPattern<T>;
+  public readonly render: boolean;
 
   constructor(
     localStorageKey: string,
     fallback: T extends readonly unknown[] ? T : never,
     label: string,
     entryType: 'string' | 'number',
+    tooltip?: string,
+    pattern?: SettingPattern<T>,
+    render?: boolean,
   );
 
   constructor(
     localStorageKey: string,
     fallback: T extends readonly unknown[] ? never : T,
     label: string,
+    tooltip?: string,
+    pattern?: SettingPattern<T>,
   );
 
   constructor(
     private readonly localStorageKey: string,
     fallback: T,
     private label: string,
-    entryType?: 'string' | 'number',
+    entryTypeOrTooltip?: 'string' | 'number' | string,
+    tooltipOrPattern?: string | SettingPattern<T>,
+    pattern?: SettingPattern<T>,
+    render?: boolean,
   ) {
-    this.entryType = entryType;
+    this.render = render ?? true;
+    this.entryType = Array.isArray(fallback)
+      ? (entryTypeOrTooltip as 'string' | 'number' | undefined)
+      : undefined;
+
     this.type = (Array.isArray(fallback) ? 'array' : typeof fallback) as SettingType<T>;
+
+    this.tooltip = Array.isArray(fallback)
+      ? typeof tooltipOrPattern === 'string'
+        ? tooltipOrPattern
+        : ''
+      : (entryTypeOrTooltip ?? '');
+
+    this.pattern = (
+      Array.isArray(fallback)
+        ? pattern
+        : tooltipOrPattern instanceof RegExp
+          ? tooltipOrPattern
+          : undefined
+    ) as SettingPattern<T> | undefined;
 
     const raw = localStorage.getItem(localStorageKey);
 
     if (raw === null) {
-      this.value = fallback;
+      this._value = new BehaviorSubject<T>(fallback);
       setLSValue(localStorageKey, fallback);
       return;
     }
+
+    let value: T;
 
     switch (this.type) {
       case 'array':
       case 'object': {
         try {
-          this.value = JSON.parse(raw) as T;
+          value = JSON.parse(raw) as T;
         } catch {
-          this.value = fallback;
+          value = fallback;
         }
         break;
       }
 
       case 'string': {
-        this.value = raw as T;
+        value = raw as T;
         break;
       }
 
       case 'number': {
         const parsed = Number(raw);
-        this.value = (isNaN(parsed) ? fallback : parsed) as T;
+        value = (isNaN(parsed) ? fallback : parsed) as T;
         break;
       }
 
       case 'boolean': {
-        this.value = (raw === 'true' ? true : raw === 'false' ? false : fallback) as T;
+        value = (raw === 'true' ? true : raw === 'false' ? false : fallback) as T;
         break;
       }
 
       default:
         throw new Error('Invalid setting value');
     }
+
+    this._value = new BehaviorSubject<T>(this.validate(value) ? value : fallback);
+
+    if (!this.validate(value)) {
+      setLSValue(localStorageKey, fallback);
+    }
   }
 
-  public asArray(): string[] {
-    return this.value as string[];
+  public asObservable() {
+    return this._value.asObservable();
   }
 
   public getLabel(): string {
@@ -122,11 +164,28 @@ export class Setting<T> {
   }
 
   public get() {
-    return this.value;
+    return this._value.getValue();
   }
 
-  public set(value: T) {
-    this.value = value;
+  public validate(value: T): boolean {
+    if (!this.pattern) {
+      return true;
+    }
+
+    const values = Array.isArray(value) ? value : [value];
+
+    return values.every((entry) => {
+      if (typeof entry !== 'string') {
+        return false;
+      }
+
+      this.pattern!.lastIndex = 0;
+      return this.pattern!.test(entry);
+    });
+  }
+
+  public set(value: T): void {
+    this._value.next(value);
     setLSValue(this.localStorageKey, value);
   }
 }
@@ -143,6 +202,7 @@ export class SettingsService {
   private readonly AUTOLOAD_POSTS = `${this.LS_PREF}AUTOLOAD_POSTS`;
   private readonly POSTS_PER_PAGE = `${this.LS_PREF}POSTS_PER_PAGE`;
   private readonly TAG_BLACKLIST = `${this.LS_PREF}TAG_BLACKLIST`;
+  private readonly TAG_PRESETS = `${this.LS_PREF}TAG_PRESETS`;
 
   public readonly entries: SettingsEntries = {
     githubAPIKey: new Setting<string>(this.GH_API_KEY, '', 'GitHub API Key'),
@@ -151,7 +211,23 @@ export class SettingsService {
     loopEnabled: new Setting<boolean>(this.LOOP_ENABLED, false, 'Loop Enabled'),
     autoloadMorePosts: new Setting<boolean>(this.AUTOLOAD_POSTS, false, 'Autoload Posts'),
     postsPerPage: new Setting<number>(this.POSTS_PER_PAGE, 50, 'Posts Per Page'),
-    tagBlacklist: new Setting<Array<string>>(this.TAG_BLACKLIST, [], 'Tag Blacklist', 'string'),
+    tagBlacklist: new Setting<Array<string>>(
+      this.TAG_BLACKLIST,
+      [],
+      'Tag Blacklist',
+      'string',
+      undefined,
+      /^[a-zA-Z0-9_]+$/,
+    ),
+    tagPresets: new Setting<Array<string>>(
+      this.TAG_PRESETS,
+      [],
+      'Tag Presets',
+      'string',
+      'Format (excluding quotes): "NAME:tag1,tag2|tag3,tag4',
+      /^[^:\s]+:[^,|]+(?:,[^,|]+)*(?:\|[^,|]+(?:,[^,|]+)*)?$/,
+      false
+    ),
   };
 
   public readonly form: FormGroup<SettingValues<SettingsEntries>> = new FormGroup(
@@ -165,7 +241,12 @@ export class SettingsService {
       keyof SettingsEntries,
       Setting<any>,
     ][]) {
-      if (value[key] !== setting.get()) {
+      const control = this.form.controls[key];
+      const valid = setting.validate(value[key]);
+
+      control.setInvalid(!valid);
+
+      if (valid && value[key] !== setting.get()) {
         setting.set(value[key]);
       }
     }
@@ -175,12 +256,20 @@ export class SettingsService {
     this.subscription$.unsubscribe();
   }
 
-  public asList(): SettingsListEntry[] {
-    return (Object.keys(this.entries) as (keyof SettingsEntries)[]).map((key) => ({
-      key,
-      type: this.entries[key].type,
-      setting: this.entries[key],
-      control: this.form.controls[key],
-    })) as SettingsListEntry[];
+  public asList(excludeNoRender: boolean): SettingsListEntry[] {
+    return (
+      (Object.keys(this.entries) as (keyof SettingsEntries)[]).map((key) => ({
+        key,
+        type: this.entries[key].type,
+        setting: this.entries[key],
+        control: this.form.controls[key],
+      })) as SettingsListEntry[]
+    ).filter((entry) => {
+      if (excludeNoRender) {
+        return entry.setting.render;
+      }
+
+      return true;
+    });
   }
 }

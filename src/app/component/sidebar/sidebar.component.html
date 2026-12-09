@@ -87,34 +87,93 @@
       }
     </a-card>
 
-    <a-button
-      shadowed
-      id="search-button"
-      (click)="postService.refreshPosts()"
-    >
-      Search
-    </a-button>
+    <div class="search-tab-actions">
+      <a-button
+        shadowed
+        id="reset-button"
+        (click)="resetState()"
+      >
+        Reset
+      </a-button>
+      <a-button
+        shadowed
+        id="search-button"
+        (click)="postService.refreshPosts()"
+      >
+        Search
+      </a-button>
+    </div>
+
+    <a-card id="tag-presets-card" shadowed>
+      <div class="tag-presets-header">
+        <a-chip shadowed>Tag Presets</a-chip>
+
+        @if (includedTags.length > 0 || excludedTags.length > 0) {
+          <a-button
+            shadowed
+            (click)="saveCurrentPreset()"
+          >
+            Save Current
+          </a-button>
+        }
+      </div>
+
+      @let presets = (settings.entries.tagPresets.asObservable() | async) ?? [];
+
+      @for (rawPreset of presets; track $index) {
+        @let preset = parsePreset(rawPreset);
+
+        <a-card class="preset-card">
+          <a-button
+            shadowed
+            [aTooltip]="buildPresetTooltip(preset)"
+            (click)="applyPreset(preset)"
+          >
+            {{ preset.name }}
+          </a-button>
+          <a-button shadowed (click)="removePreset(preset.name)">
+            Remove
+          </a-button>
+        </a-card>
+      }
+    </a-card>
   </a-tab-body>
 
   <a-tab-button>Settings</a-tab-button>
   <a-tab-body id="settings-tab">
-    @for (setting of settings.asList(); track $index) {
+    @for (setting of settings.asList(true); track $index) {
       @switch (setting.type) {
         @case ('number') {
-          <a-number-input [formControl]="setting.control" [floatingLabel]="setting.setting.getLabel()"></a-number-input>
+          <a-number-input
+            aValidated
+            [formControl]="setting.control"
+            [aTooltip]="setting.setting.tooltip"
+            [floatingLabel]="setting.setting.getLabel()">
+          </a-number-input>
         }
         @case ('string') {
-          <a-text-input [formControl]="setting.control" [floatingLabel]="setting.setting.getLabel()"></a-text-input>
+          <a-text-input
+            aValidated
+            [formControl]="setting.control"
+            [aTooltip]="setting.setting.tooltip"
+            [floatingLabel]="setting.setting.getLabel()"
+          ></a-text-input>
         }
         @case ('boolean') {
-          <a-switch [formControl]="setting.control" [label]="setting.setting.getLabel()"></a-switch>
+          <a-switch
+            [formControl]="setting.control"
+            [aTooltip]="setting.setting.tooltip"
+            [label]="setting.setting.getLabel()"
+          ></a-switch>
         }
         @case ('array') {
           @if (setting.setting.entryType) {
             <a-multi-input
               [formControl]="setting.control"
-              [floatingLabel]="setting.setting.getLabel()"
               [type]="setting.setting.entryType"
+              [pattern]="setting.setting.pattern"
+              [aTooltip]="setting.setting.tooltip"
+              [floatingLabel]="setting.setting.getLabel()"
             ></a-multi-input>
           } @else {
             {{ throwInvalidFormSettingType(setting.key) }}

@@ -1,4 +1,4 @@
-import { Component, contentChild, input } from '@angular/core';
+import { Component, contentChild, effect, input } from '@angular/core';
 import { FormControl } from '../../form/form-control';
 import { AAutocompleteComponent } from '../a-autocomplete/a-autocomplete.component';
 import { BehaviorSubject } from 'rxjs';
@@ -17,6 +17,7 @@ import { ShadowedDirective } from '../../directive/shadowed.directive';
   },
 })
 export class ATextInputComponent<T = string> extends ShadowedDirective {
+  public readonly pattern = input<string | RegExp | undefined>();
   public readonly floatingLabel = input<string | undefined>();
   public readonly formControl = input.required<FormControl<string>>();
   public readonly displayWith =
@@ -29,6 +30,13 @@ export class ATextInputComponent<T = string> extends ShadowedDirective {
   protected readonly autocomplete = contentChild(AAutocompleteComponent<T>);
 
   public ngOnInit(): void {
+    this.formControl()
+      .valueChanges()
+      .subscribe((value) => {
+        const pattern = this.pattern() || /.*/;
+        this.formControl().setInvalid(!this.matchesPattern(value || '', pattern));
+      });
+
     const autocomplete = this.autocomplete();
 
     if (!autocomplete) {
@@ -99,5 +107,13 @@ export class ATextInputComponent<T = string> extends ShadowedDirective {
     } else {
       autocomplete.keyOverNext();
     }
+  }
+
+  private matchesPattern(value: string, pattern: string | RegExp): boolean {
+    const regex = typeof pattern === 'string' ? new RegExp(pattern) : pattern;
+
+    regex.lastIndex = 0;
+
+    return regex.test(value);
   }
 }

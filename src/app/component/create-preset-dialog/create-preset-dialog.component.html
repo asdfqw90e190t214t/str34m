@@ -1,0 +1,12 @@
+<a-text-input
+  shadowed
+  class="tags-input"
+  floatingLabel="Preset Name"
+  [displayWith]="'value'"
+  [formControl]="presetName"
+/>
+
+<div class="action-buttons">
+  <a-button class="dialog-reject" (click)="reject()">Cancel</a-button>
+  <a-button class="dialog-confirm" (click)="confirm()">Confirm</a-button>
+</div>

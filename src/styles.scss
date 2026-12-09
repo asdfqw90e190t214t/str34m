@@ -20,7 +20,7 @@
 
   @include generate-theme((
           "logo-stroke": greenyellow,
-          "included-tag-background": #14532d,
+          "included-tag-background": #62ef05,
           "excluded-tag-background": #7f1d1d,
     // Backgrounds "background-primary": #0a0d12,
           "background-secondary": #101722,
@@ -987,6 +987,11 @@ output {
   z-index: 2147483647;
   pointer-events: none;
 
+  &:has(:first-child) {
+    pointer-events: all;
+    background-color: rgb(0 0 0 / 0.5);
+  }
+
   .alert-popup {
     pointer-events: auto;
   }
@@ -1000,7 +1005,7 @@ output {
   width: stretch;
   font-weight: 700;
 
-  color: var(--text-primary);
+  color: var(--text-inverted);
   border-radius: var(--radius-sm);
   padding: calc(var(--text-sm) * 0.5) var(--text-sm);
 }
@@ -1021,12 +1026,12 @@ output {
   background-color: var(--danger);
 }
 
-.alert-header-row{
+.alert-header-row {
   display: flex;
   width: stretch;
 }
 
-.alert-closer{
+.alert-closer {
   width: auto;
   height: auto;
   padding: unset;
@@ -1034,7 +1039,7 @@ output {
   margin-left: var(--text-sm);
 }
 
-.alert-closer a-icon{
+.alert-closer a-icon {
   width: var(--text-4xl);
   height: var(--text-4xl);
 }
@@ -1045,4 +1050,44 @@ output {
 
   --card-align-items: stretch;
   --card-flex-direction: column;
+}
+
+.a-tooltip {
+  z-index: 10000;
+  position: fixed;
+  font-size: 12px;
+  white-space: pre;
+  padding: 6px 10px;
+  border-radius: 4px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+  max-width: calc(100vw - 16px);
+
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+  background: var(--background-elevated);
+}
+
+.action-buttons {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+
+  gap: var(--text-sm);
+
+  & > .dialog-confirm {
+    --a-button-background: color-mix(in srgb, var(--success) 50%, black);
+
+    &:hover {
+      --surface-hover: var(--success);
+    }
+  }
+
+  & > .dialog-reject {
+    --a-button-background: color-mix(in srgb, var(--danger) 80%, black);
+
+    &:hover {
+      --surface-hover: var(--danger);
+    }
+  }
 }

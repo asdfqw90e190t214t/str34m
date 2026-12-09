@@ -30,6 +30,7 @@ export class APIService {
       pid: page.toString(),
       tags,
       json: '1',
+      fields: 'tag_info',
       limit: this.settings.entries.postsPerPage.get().toString(),
       api_key: this.settings.entries.r34APIKey.get(),
       user_id: this.settings.entries.r34UID.get().toString(),

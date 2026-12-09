@@ -14,7 +14,7 @@ import { AIconComponent } from '../component/a-icon/a-icon.component';
 export type AlertType = 'info' | 'debug' | 'warning' | 'error';
 
 export type CreateArgs = {
-  lifetime: number;
+  lifetime?: number;
 };
 
 @Injectable({
@@ -30,6 +30,16 @@ export class AlertService {
     this.container = document.createElement('div');
     this.container.className = 'alert-container';
 
+    this.container.onclick = (event)=>{
+      if(event.target !== this.container){
+        return;
+      }
+
+      this.container.querySelectorAll('.alert-popup-card').forEach((popup)=>{
+        this.remove(popup as HTMLElement, 0);
+      })
+    }
+
     document.body.prepend(this.container);
   }
 
@@ -37,10 +47,11 @@ export class AlertService {
     type: AlertType,
     title: string,
     component: Type<T>,
-    inputs: Partial<Record<keyof T, unknown>> & CreateArgs,
-  ): ComponentRef<T> {
+    inputs?: Partial<Record<keyof T, unknown>> & CreateArgs,
+  ): ComponentRef<T> & { close: () => void } {
     const popupCard = createComponent(ACardComponent, {
       environmentInjector: this.appRef.injector,
+      bindings: [inputBinding('shadowed', () => true)],
     });
 
     const popupElement = popupCard.instance.elementRef.nativeElement;
@@ -50,7 +61,7 @@ export class AlertService {
       Number(getComputedStyle(document.body).transitionDuration.split(', ')[0].replace('s', '')) *
       1000;
 
-    this.triggerRemove(popupElement, transitionDuration, inputs.lifetime);
+    this.triggerRemove(popupElement, transitionDuration, inputs?.lifetime || 0);
 
     this.appRef.attachView(popupCard.hostView);
     this.container.prepend(popupElement);
@@ -102,7 +113,8 @@ export class AlertService {
       popupElement.classList.add('alert-popup-present');
     }, 10);
 
-    return host;
+    (host as any).close = () => this.remove(popupElement, transitionDuration);
+    return host as ComponentRef<T> & { close: () => void };
   }
 
   private remove(popupElement: HTMLElement, transitionDuration: number) {

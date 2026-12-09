@@ -90,10 +90,10 @@
 
 #sidebar-header::before {
   left: 5%;
-  bottom: -1px;
   width: 90%;
   content: "";
   height: 2px;
+  bottom: -1px;
   position: absolute;
 
   background-color: var(--logo-stroke);
@@ -118,10 +118,30 @@ a-text-input {
   margin-top: 1rem;
 }
 
-#search-button {
+.search-tab-actions {
   display: flex;
-  width: fit-content;
-  margin: 1rem auto 0;
+  flex-direction: row;
+
+  margin: var(--text-sm);
+  padding: 0 var(--logo-size);
+
+  #reset-button {
+    --a-button-background: color-mix(in srgb, var(--danger) 70%, black);
+
+    margin-right: auto;
+
+    &:hover {
+      --surface-hover: var(--danger);
+    }
+  }
+
+  #search-button {
+    --a-button-background: color-mix(in srgb, var(--success) 70%, black);
+
+    &:hover {
+      --surface-hover: var(--success);
+    }
+  }
 }
 
 #settings-tab {
@@ -149,6 +169,33 @@ a-text-input {
   position: relative;
 }
 
+#tag-presets-card {
+  display: flex;
+  flex-direction: column;
+
+  gap: var(--text-sm);
+
+  & .tag-presets-header {
+    min-width: 0;
+    display: flex;
+    width: stretch;
+    flex-direction: row;
+
+    gap: var(--text-sm);
+
+    & > a-button {
+      width: max-content;
+      height: min-content;
+    }
+
+    & > a-chip {
+      flex: 1 1 auto;
+
+      padding: calc(var(--text-sm) * 0.5);
+    }
+  }
+}
+
 .tags-card {
   gap: 0.5rem;
   height: 18vh;
@@ -163,6 +210,29 @@ a-text-input {
 
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+.preset-card {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+
+  gap: var(--text-sm);
+  padding: calc(var(--text-sm) * 0.5);
+
+  & > a-button:first-of-type {
+    flex: 1 1 0;
+    min-width: 0;
+    display: block;
+    text-align: left;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  & > a-button:last-of-type {
+    flex: 0 0 auto;
   }
 }
 

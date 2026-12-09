@@ -13,7 +13,7 @@ import { AsyncPipe } from '@angular/common';
 import { ACardComponent } from '../a-card/a-card.component';
 import { AChipComponent } from '../a-chip/a-chip.component';
 import { combineLatest, fromEvent, map, take } from 'rxjs';
-import { Post, SimpleTag } from '../../model';
+import { Post, SimpleTag, TagInfo } from '../../model';
 import { AIconComponent } from '../a-icon/a-icon.component';
 import { AButtonComponent } from '../a-button/a-button.component';
 import { RefreshPostEvent } from '../../event/refresh-post.event';
@@ -408,49 +408,22 @@ export class InfiniteScrollComponent implements OnDestroy {
 
   protected handlePostTagClick(
     $event: PointerEvent,
-    tag: string | SimpleTag,
+    tag: TagInfo,
     behavior: 'include' | 'exclude',
   ) {
     $event.preventDefault();
     $event.stopPropagation();
 
-    const parsed = typeof tag === 'string' ? tag : tag.value;
-    const split = parsed.split("'");
+    const simpleTag = {
+      label: `${SimpleTag.encode(tag.tag)} (${tag.count})`,
+      value: tag.tag,
+    };
 
-    this.postService
-      .getAutoComplete(split[0])
-      .pipe(take(1))
-      .subscribe((tags) => {
-        const found = tags.find((tag) => {
-          if (split.length === 1) {
-            return tag.value === split[0];
-          } else {
-            return split.every((part) => tag.value.includes(part));
-          }
-        });
-
-        if (!found) {
-          return;
-        }
-
-        if (behavior === 'include') {
-          this.postService.handleIncludeSelect(found);
-        } else {
-          this.postService.handleExcludeSelect(found);
-        }
-      });
-  }
-
-  protected isIncluded(tag: string) {
-    return this.postService.includedTags
-      .asObservable()
-      .pipe(map((tags) => tags.some((t) => t.value === tag)));
-  }
-
-  protected isExcluded(tag: string) {
-    return this.postService.excludedTags
-      .asObservable()
-      .pipe(map((tags) => tags.some((t) => t.value === tag)));
+    if (behavior === 'include') {
+      this.postService.handleIncludeSelect(simpleTag);
+    } else {
+      this.postService.handleExcludeSelect(simpleTag);
+    }
   }
 
   protected async handleFullscreenClick(post: Post, element: ACardComponent) {
@@ -568,4 +541,6 @@ export class InfiniteScrollComponent implements OnDestroy {
 
     this.zoomedIn.set(!this.zoomedIn());
   }
+
+  protected readonly SimpleTag = SimpleTag;
 }

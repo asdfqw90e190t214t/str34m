@@ -190,14 +190,58 @@ a-icon {
   align-items: flex-start;
   scrollbar-gutter: stable;
   justify-content: flex-start;
+
+  & > a-chip {
+    color: white;
+  }
 }
 
-.post-tags a-chip.included-tag {
-  background-color: var(--included-tag-background);
+.tag-artist {
+  background-color: #39391e;
 }
 
-.post-tags a-chip.excluded-tag {
-  background-color: var(--excluded-tag-background);
+.tag-character {
+  background-color: #1e3930;
+}
+
+.tag-tag {
+  background-color: #2a3e68;
+}
+
+.tag-copyright {
+  background-color: #432a68;
+}
+
+.tag-metadata {
+  background-color: #68402a;
+}
+
+.post-tags a-chip {
+  position: relative;
+
+  padding: calc(var(--text-sm) * 0.5);
+}
+
+.post-tags a-chip.excluded-tag::after {
+  --tag-border: var(--excluded-tag-background);
+}
+
+.post-tags a-chip.included-tag::after {
+  --tag-border: var(--included-tag-background);
+}
+
+.post-tags a-chip.excluded-tag::after,
+.post-tags a-chip.included-tag::after {
+  top: 0;
+  left: 0;
+  content: '';
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  box-sizing: border-box;
+
+  border-radius: var(--radius-sm);
+  border: 3px solid var(--tag-border);
 }
 
 .load-more {

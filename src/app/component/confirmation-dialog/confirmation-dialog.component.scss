@@ -1,0 +1,5 @@
+:host {
+  & > .dialog-text {
+    padding: var(--text-sm);
+  }
+}

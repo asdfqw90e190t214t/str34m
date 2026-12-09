@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { AlertService } from '../service/alert.service';
-import { ErrorAlertComponent } from '../component/error-alert-component/error-alert.component';
+import { ErrorAlertComponent } from '../component/error-alert/error-alert.component';
 
 export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
   const alertService = inject(AlertService);

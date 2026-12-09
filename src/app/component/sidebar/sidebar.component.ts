@@ -3,7 +3,7 @@ import { AIconComponent } from '../a-icon/a-icon.component';
 import { ATextInputComponent } from '../a-text-input/a-text-input.component';
 import { FormGroup } from '../../form/form-group';
 import { AAutocompleteComponent } from '../a-autocomplete/a-autocomplete.component';
-import { PostService, Setting, SettingsService } from '../../service';
+import { PostService, SettingsService } from '../../service';
 import { debounceTime, switchMap } from 'rxjs';
 import { SimpleTag } from '../../model';
 import { ACardComponent } from '../a-card/a-card.component';
@@ -16,7 +16,13 @@ import { AButtonComponent } from '../a-button/a-button.component';
 import { ANumberInputComponent } from '../a-number-input/a-number-input.component';
 import { ASwitchComponent } from '../a-switch/a-switch.component';
 import { AMultiInputComponent } from '../a-multi-input/a-multi-input.component';
-import { StringFormControl } from '../../form/form-control';
+import { TooltipDirective } from '../../directive/tooltip.directive';
+import { ValidatedDirective } from '../../directive/validated.directive';
+import { AlertService } from '../../service/alert.service';
+import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation-dialog.component';
+import { CreatePresetDialog } from '../create-preset-dialog/create-preset-dialog.component';
+
+export type TagPreset = { name: string; include: SimpleTag[]; exclude: SimpleTag[] };
 
 @Component({
   imports: [
@@ -33,6 +39,8 @@ import { StringFormControl } from '../../form/form-control';
     ANumberInputComponent,
     ASwitchComponent,
     AMultiInputComponent,
+    TooltipDirective,
+    ValidatedDirective,
   ],
   selector: 'sidebar',
   styleUrl: './sidebar.component.scss',
@@ -41,6 +49,7 @@ import { StringFormControl } from '../../form/form-control';
 export class SidebarComponent {
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  protected readonly alert = inject(AlertService);
   protected readonly postService = inject(PostService);
   protected readonly settings = inject(SettingsService);
   protected readonly changeDetectorRef = inject(ChangeDetectorRef);
@@ -51,7 +60,7 @@ export class SidebarComponent {
     includeQuery: string;
     excludeQuery: string;
   }>({
-    includeQuery:'',
+    includeQuery: '',
     excludeQuery: '',
   });
 
@@ -123,7 +132,95 @@ export class SidebarComponent {
     );
   }
 
-  protected throwInvalidFormSettingType(setting: string) : string{
+  protected throwInvalidFormSettingType(setting: string): string {
     throw new TypeError(`Invalid form setting type: ${setting}`);
+  }
+
+  protected parsePreset(rawPreset: string): TagPreset {
+    return JSON.parse(rawPreset) as TagPreset;
+  }
+
+  protected applyPreset(preset: TagPreset) {
+    this.postService.includedTags.next(preset.include);
+    this.postService.excludedTags.next(preset.exclude);
+
+    this.form.controls.includeQuery.set('');
+    this.form.controls.excludeQuery.set('');
+  }
+
+  protected saveCurrentPreset() {
+    const dialog = this.alert.create('info', 'Create Preset', CreatePresetDialog);
+
+    dialog.instance
+      .onConfirm((name) => {
+        if (!name) {
+          throw new Error('Name is required for preset creation!');
+        }
+
+        this.settings.entries.tagPresets.set([
+          ...this.settings.entries.tagPresets.get(),
+          JSON.stringify({
+            name: name,
+            include: this.postService.includedTags.getValue(),
+            exclude: this.postService.excludedTags.getValue(),
+          }),
+        ]);
+
+        dialog.close();
+      })
+      .onReject(() => {
+        dialog.close();
+      });
+  }
+
+  protected buildPresetTooltip(preset: TagPreset) {
+    let result =
+      (preset.include.length > 0 ? 'Include: ' : '') +
+      preset.include.map((t) => t.value).join(', ');
+
+    if (preset.include.length > 0 && preset.exclude.length > 0) {
+      result += '\n';
+    }
+
+    return (
+      result +
+      (preset.exclude.length > 0 ? 'Exclude: ' : '') +
+      preset.exclude.map((t) => t.value).join(', ')
+    );
+  }
+
+  protected removePreset(name: string) {
+    const dialog = this.alert.create(
+      'warning',
+      'Remove Preset Confirmation',
+      ConfirmationDialogComponent,
+      {
+        text: 'Are you sure you want to remove this preset?',
+      },
+    );
+
+    dialog.instance
+      .onConfirm(() => {
+        this.settings.entries.tagPresets.set(
+          this.settings.entries.tagPresets
+            .get()
+            .filter((preset) => JSON.parse(preset).name !== name),
+        );
+
+        dialog.close();
+      })
+      .onReject(() => {
+        dialog.close();
+      });
+  }
+
+  protected resetState() {
+    this.postService.includedTags.next([]);
+    this.postService.excludedTags.next([]);
+
+    this.postService.clearPosts();
+
+    this.form.controls.includeQuery.set('');
+    this.form.controls.excludeQuery.set('');
   }
 }

@@ -35,6 +35,14 @@ a-card {
       height: stretch;
       width: min-content;
     }
+
+    &:has(.invalid) {
+      border: 2px solid var(--danger);
+    }
+
+    &:has(.valid) {
+      border: 2px solid transparent;
+    }
   }
 
   & > a-button {

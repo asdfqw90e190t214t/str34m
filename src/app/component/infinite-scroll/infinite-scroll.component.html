@@ -1,14 +1,19 @@
 @let posts = postService.posts$ | async;
 @let count = postService.postCount$ | async;
 
+@let includedTags = (postService.includedTags$ | async);
+@let excludedTags = (postService.excludedTags$ | async);
+
 <a-card
   shadowed
   id="post-count"
 >
-  @if (count !== null) {
+  @if (!(postService.hasSearched$.asObservable() | async)) {
+    Waiting for search<span class="ellipsis"><span>.</span><span>.</span><span>.</span></span>
+  } @else if (count) {
     {{ count }}
   } @else {
-    Waiting for search<span class="ellipsis"><span>.</span><span>.</span><span>.</span></span>
+    Loading<span class="ellipsis"><span>.</span><span>.</span><span>.</span></span>
   }
 </a-card>
 
@@ -54,9 +59,9 @@
       } @else {
         <img
           loading="eager"
+          [alt]="post.id"
           [attr.width]="post.width"
           [attr.height]="post.height"
-          [alt]="post.id"
           [attr.data-src]="post.file_url"
           (click)="handlePostClick(post)"
           #postMedia
@@ -68,15 +73,16 @@
       shadowed
       class="post-tags"
     >
-      @for (tag of post.tagsList; track $index) {
+      @for (tag of post.tag_info; track $index) {
         <a-chip
           shadowed
-          [class.included-tag]="isIncluded(tag) | async"
-          [class.excluded-tag]="isExcluded(tag) | async"
+          [class]="'tag-' + tag.type"
+          [class.included-tag]="includedTags?.some((t) => t.value === tag.tag)"
+          [class.excluded-tag]="excludedTags?.some((t) => t.value === tag.tag)"
           (click)="handlePostTagClick($event, tag, 'include')"
           (contextmenu)="handlePostTagClick($event, tag, 'exclude')"
         >
-          {{ tag }}
+          {{ tag.tag }} ({{ tag.count }})
         </a-chip>
       }
     </a-card>
@@ -85,6 +91,6 @@
   No posts
 }
 
-@if(settings.entries.autoloadMorePosts.get()){
+@if (settings.entries.autoloadMorePosts.get() && (postService.hasMorePosts | async)) {
   <div #loadMore class="load-more"></div>
 }
