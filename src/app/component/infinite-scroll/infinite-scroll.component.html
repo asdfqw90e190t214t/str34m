@@ -40,8 +40,19 @@
       @if (post.file_url.endsWith('.mp4')) {
         <div
           class="video-container"
+          [style.--video-aspect]="post.width / post.height"
           [style.aspect-ratio]="post.width + ' / ' + post.height"
         >
+          @if (!activatedVideos().has(post.id)) {
+            <button
+              type="button"
+              class="video-trigger"
+              aria-label="Play video"
+              (click)="handleVideoTrigger(post, $event)"
+            >
+              <span class="video-trigger-icon" aria-hidden="true"></span>
+            </button>
+          }
           <video
             controls
             playsinline

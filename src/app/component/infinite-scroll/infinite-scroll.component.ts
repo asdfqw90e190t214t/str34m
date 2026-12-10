@@ -43,6 +43,7 @@ export class InfiniteScrollComponent implements OnDestroy {
   protected readonly zoomedIn = signal(false);
   protected readonly mediaQueue = signal<MediaLoadTask[]>([]);
   protected readonly fullscreenPost = signal<Post | undefined>(undefined);
+  protected readonly activatedVideos = signal(new Set<number>());
 
   private activeMediaLoad?: MediaLoadTask;
 
@@ -75,7 +76,12 @@ export class InfiniteScrollComponent implements OnDestroy {
           return;
         }
 
-        this.queueMedia(target as HTMLImageElement | HTMLVideoElement);
+        if (target instanceof HTMLVideoElement) {
+          this.lazyObserver.unobserve(target);
+          return;
+        }
+
+        this.queueMedia(target as HTMLImageElement);
         this.lazyObserver.unobserve(target);
       });
     },
@@ -94,7 +100,12 @@ export class InfiniteScrollComponent implements OnDestroy {
           return;
         }
 
-        this.queueMedia(target as HTMLImageElement | HTMLVideoElement, true);
+        if (target instanceof HTMLVideoElement) {
+          this.priorityObserver.unobserve(target);
+          return;
+        }
+
+        this.queueMedia(target as HTMLImageElement, true);
         this.priorityObserver.unobserve(target);
       });
     },
@@ -143,6 +154,7 @@ export class InfiniteScrollComponent implements OnDestroy {
     });
 
     fromEvent<RefreshPostEvent>(window, 'refreshpost').subscribe((event) => {
+      this.activatedVideos.set(new Set());
       this.host.nativeElement.scrollTo(event);
     });
 
@@ -159,6 +171,7 @@ export class InfiniteScrollComponent implements OnDestroy {
 
       this.fullscreenPost.set(undefined);
       this.zoomedIn.set(false);
+      this.syncFullscreenVideos();
 
       await Promise.all(this.host.nativeElement.getAnimations().map((anim) => anim.finished));
 
@@ -196,6 +209,28 @@ export class InfiniteScrollComponent implements OnDestroy {
 
     toObservable(this.postElements).subscribe((posts) => {
       const elements = new Set(posts.map(({ nativeElement }) => nativeElement));
+
+      this.activatedVideos.update((activated) => {
+        const currentIds = new Set(
+          posts
+            .map(({ nativeElement }) => nativeElement.closest<HTMLElement>('.post-container')?.id)
+            .filter((id): id is string => !!id)
+            .map((id) => Number(id.replace('post-', '')))
+            .filter((id) => Number.isFinite(id)),
+        );
+
+        const next = new Set(
+          Array.from(activated).filter((id) => {
+            const video = posts
+              .map(({ nativeElement }) => nativeElement)
+              .find((element) => element.closest<HTMLElement>('.post-container')?.id === `post-${id}`);
+
+            return currentIds.has(id) && video instanceof HTMLVideoElement && video.hasAttribute('src');
+          }),
+        );
+
+        return next;
+      });
 
       this.observedElements.forEach((element) => {
         if (!elements.has(element)) {
@@ -426,6 +461,91 @@ export class InfiniteScrollComponent implements OnDestroy {
     }
   }
 
+  protected handleVideoTrigger(post: Post, event: Event) {
+    event.stopPropagation();
+
+    const button = event.currentTarget as HTMLButtonElement;
+    const video = button.parentElement?.querySelector<HTMLVideoElement>('video');
+
+    if (!video) {
+      return;
+    }
+
+    this.loadVideo(video);
+
+    this.activatedVideos.update((activated) => {
+      const next = new Set(activated);
+      next.add(post.id);
+      return next;
+    });
+
+    void this.playVideo(video);
+  }
+
+  private async playVideo(video: HTMLVideoElement) {
+    try {
+      await video.play();
+    } catch (error) {
+      if (
+        error instanceof DOMException &&
+        (error.name === 'AbortError' || error.name === 'NotAllowedError')
+      ) {
+        return;
+      }
+
+      throw error;
+    }
+  }
+
+  private loadVideo(video: HTMLVideoElement) {
+    const src = video.dataset['src'];
+
+    if (!src || video.hasAttribute('src')) {
+      return;
+    }
+
+    video.preload = 'auto';
+    video.src = src;
+    video.load();
+  }
+
+  private unloadVideo(video: HTMLVideoElement) {
+    if (!video.hasAttribute('src')) {
+      video.preload = 'none';
+      return;
+    }
+
+    video.pause();
+    video.removeAttribute('src');
+    video.preload = 'none';
+    video.load();
+  }
+
+  private syncFullscreenVideos() {
+    const activePost = document.fullscreenElement ? this.fullscreenPost() : undefined;
+
+    this.host.nativeElement.querySelectorAll<HTMLVideoElement>('video').forEach((video) => {
+      const postElement = video.closest<HTMLElement>('.post-container');
+      const isActive = !!activePost && postElement?.id === `post-${activePost.id}`;
+
+      if (isActive) {
+        this.loadVideo(video);
+      } else {
+        this.unloadVideo(video);
+
+        const postId = Number(postElement?.id.replace('post-', ''));
+
+        if (Number.isFinite(postId)) {
+          this.activatedVideos.update((activated) => {
+            const next = new Set(activated);
+            next.delete(postId);
+            return next;
+          });
+        }
+      }
+    });
+  }
+
   protected async handleFullscreenClick(post: Post, element: ACardComponent) {
     if (document.fullscreenElement) {
       await Promise.all(
@@ -436,18 +556,14 @@ export class InfiniteScrollComponent implements OnDestroy {
       await this.scrollToPost(element);
       this.zoomedIn.set(false);
       this.fullscreenPost.set(undefined);
+      this.syncFullscreenVideos();
     } else {
       await this.host.nativeElement.requestFullscreen();
+      this.fullscreenPost.set(post);
+      this.syncFullscreenVideos();
       await this.scrollToPost(element, true);
 
-      const video = element.elementRef.nativeElement.querySelector('video');
-
-      if (video) {
-        await video.play();
-      }
-
       this.zoomedIn.set(false);
-      this.fullscreenPost.set(post);
     }
   }
 
@@ -475,6 +591,7 @@ export class InfiniteScrollComponent implements OnDestroy {
 
         this.zoomedIn.set(false);
         this.fullscreenPost.set(posts.at(Math.clamp(index, 0, posts.length)));
+        this.syncFullscreenVideos();
 
         const postElement = this.host.nativeElement.querySelector<HTMLElement>(
           `#post-${this.fullscreenPost()?.id}`,
@@ -514,7 +631,7 @@ export class InfiniteScrollComponent implements OnDestroy {
 
     if (video) {
       video.focus({ preventScroll: true });
-      await video.play();
+      await this.playVideo(video);
     }
   }
 
