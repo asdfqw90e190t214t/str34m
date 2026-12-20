@@ -40,8 +40,6 @@
       @if (post.file_url.endsWith('.mp4')) {
         <div
           class="video-container"
-          [style.--video-aspect]="post.width / post.height"
-          [style.aspect-ratio]="post.width + ' / ' + post.height"
         >
           @if (!activatedVideos().has(post.id)) {
             <button

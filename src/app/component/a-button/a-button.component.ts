@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
 import { ShadowedDirective } from '../../directive/shadowed.directive';
+import { Component, ElementRef, inject } from '@angular/core';
 
 @Component({
   imports: [],
@@ -7,4 +7,6 @@ import { ShadowedDirective } from '../../directive/shadowed.directive';
   styleUrl: './a-button.component.scss',
   templateUrl: './a-button.component.html',
 })
-export class AButtonComponent extends ShadowedDirective {}
+export class AButtonComponent extends ShadowedDirective {
+  public readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+}

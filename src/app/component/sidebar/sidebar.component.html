@@ -15,6 +15,14 @@
     M
   </div>
 
+  <a-button
+    #showSettings
+    class="show-settings"
+    (click)="showSettings.elementRef.nativeElement.classList.toggle('show-settings-active')"
+  >
+    <a-icon [name]="'chevron'"></a-icon>
+  </a-button>
+
   <div id="wind-animation" aria-hidden="true">
     <span class="wind-streak streak-one"></span>
     <span class="wind-streak streak-two"></span>

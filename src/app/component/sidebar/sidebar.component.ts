@@ -89,7 +89,7 @@ export class SidebarComponent {
   }
 
   protected tagsFilter(t: SimpleTag, value: string | undefined) {
-    return t.value.includes(SidebarComponent.underString(value ?? ''));
+    return t.value.toLowerCase().includes(SidebarComponent.underString(value ?? '').toLowerCase());
   }
 
   protected toggleTheme(): void {

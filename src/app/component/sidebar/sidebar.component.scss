@@ -8,10 +8,46 @@
   --logo-size: 48px;
   --wind-anim-time: 5s;
   --sidebar-padding: 28px;
-
   --sidebar-title-size: var(--text-xl);
 
+  height: 100vh;
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  flex-direction: column;
+  transition: height 300ms ease;
+
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  max-width: var(--sidebar-width);
   border-right: 2px solid var(--border-strong);
+  background-color: var(--background-secondary);
+
+  @media (hover: none) and (pointer: coarse) and (max-width: 800px) {
+    width: stretch;
+    max-width: unset;
+    border-right: none;
+    height: fit-content;
+    border-bottom: 2px solid var(--border-strong);
+
+    & > #sidebar-header {
+      &::before {
+        display: none;
+      }
+
+      & > .show-settings {
+        display: flex;
+      }
+    }
+
+    & > a-tab-group {
+      height: fit-content;
+    }
+
+    &:not(:has(.show-settings-active)) > a-tab-group {
+      height: 0;
+    }
+  }
 
   @media (max-width: 2000px) {
     --logo-size: 40px;
@@ -26,17 +62,6 @@
 
     --sidebar-title-size: var(--text-md);
   }
-}
-
-:host {
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-
-  width: var(--sidebar-width);
-  min-width: var(--sidebar-width);
-  max-width: var(--sidebar-width);
-  background-color: var(--background-secondary);
 }
 
 :host a-tab-group {
@@ -68,14 +93,28 @@
 
 #sidebar-header {
   width: 100%;
-  display: grid;
+  display: flex;
   user-select: none;
   position: relative;
   align-items: center;
   justify-items: start;
 
   padding: var(--control-padding-x);
-  grid-template-columns: var(--logo-size) 1fr;
+
+  & > .show-settings {
+    display: flex;
+    margin-left: auto;
+    align-items: center;
+    justify-content: center;
+
+    & > a-icon {
+      transform: rotate(90deg);
+    }
+
+    &.show-settings-active > a-icon {
+      transform: rotate(270deg);
+    }
+  }
 }
 
 #sidebar-title {
@@ -107,11 +146,6 @@
   color: var(--logo-stroke);
   font-weight: var(--weight-extrabold);
   text-decoration: underline var(--text-primary);
-}
-
-:host {
-  position: relative;
-  isolation: isolate;
 }
 
 a-text-input {
@@ -167,6 +201,10 @@ a-text-input {
 #sidebar-header {
   z-index: 1;
   position: relative;
+
+  & > .show-settings {
+    display: none;
+  }
 }
 
 #tag-presets-card {

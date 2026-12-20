@@ -48,7 +48,7 @@ export class Post {
 
   public static from(obj: unknown): Post {
     const post = Object.assign(new Post(), obj);
-    post.tag_info.sort((a, b) => b.count - a.count);
+    post.tag_info.sort((a, b) => a.tag.localeCompare(b.tag));
     post.tag_info.sort((a, b) => a.type.localeCompare(b.type));
     post.tag_info = post.tag_info.map((tag) => {
       tag.tag = Post.decode(tag.tag);

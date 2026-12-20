@@ -1,4 +1,12 @@
 :host {
   display: flex;
   flex-direction: row;
+
+  @media(aspect-ratio < 1) {
+    flex-direction: column;
+  }
+
+  &:has(.show-settings-active) > infinite-scroll {
+    display: none;
+  }
 }
